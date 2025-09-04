@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pizzaria Passira – Delivery</title>
+<meta name="theme-color" content="#7e1010">
+<style>
+:root{
+  --brand:#7e1010;
+  --accent:#f7c325;
+  --ink:#111827;
+  --muted:#6b7280;
+  --bg:#faf8f4;
+  --card:#ffffff;
+  --radius:16px;
+  --shadow: 0 8px 24px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;color:var(--ink);background:var(--bg)}
+
+/* Header */
+header{position:sticky;top:0;z-index:40;background:radial-gradient(120% 140% at 0% 0%, #a4190f, var(--brand) 58%);color:#fff;border-bottom:1px solid #0002}
+.headwrap{max-width:1200px;margin:0 auto;padding:14px 18px 18px}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;gap:10px;align-items:center}
+.brand .logo{width:34px;height:34px;border-radius:12px;background:#fff1;display:grid;place-items:center;border:2px solid #fff4}
+.brand h1{margin:0;font-size:1.15rem;letter-spacing:.2px}
+.brand .taxa{font-size:.9rem;opacity:.95}
+.head-actions{display:flex;align-items:center;gap:10px}
+.cartlink{display:flex;align-items:center;gap:8px;background:#0009;padding:8px 10px;border-radius:999px;cursor:pointer;transition:background .2s}
+.cartlink:hover{background:#000b}
+.cartlink .count{background:var(--accent);color:#111;border-radius:11px;padding:2px 8px;font-weight:700;min-width:24px;text-align:center}
+
+/* Chips */
+.chips{max-width:1200px;margin:10px auto 0;display:flex;gap:10px;flex-wrap:wrap;padding:0 18px 10px}
+.chip{background:#fff;border:1px solid #e5e7eb;color:#111;padding:8px 12px;border-radius:999px;cursor:pointer;font-size:.9rem;transition:all .2s}
+.chip:hover{border-color:#ccc}
+.chip.active{background:var(--brand);border-color:var(--brand);color:#fff}
+
+/* Main */
+main{max-width:1200px;margin:0 auto;padding:18px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid #00000008;transition:transform .2s, box-shadow .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.card-header{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.card h3{margin:0;font-size:1.1rem;font-weight:600;line-height:1.3}
+.card .category{color:var(--muted);font-size:.88rem;text-transform:capitalize}
+.card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.price{font-weight:700;font-size:1.1rem;color:var(--brand);letter-spacing:.3px}
+.btn-add{background:var(--brand);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;transition:all .2s;font-size:.9rem}
+.btn-add:hover{background:#9b1c1c;transform:translateY(-1px)}
+
+/* FAB */
+.fab{position:fixed;right:18px;bottom:18px;display:flex;gap:10px;align-items:center;background:#111;color:#fff;padding:12px 16px;border-radius:999px;box-shadow:var(--shadow);cursor:pointer;z-index:50;transition:all .2s}
+.fab:hover{background:#222;transform:scale(1.02)}
+.fab .count{background:var(--accent);color:#111;border-radius:12px;padding:2px 8px;font-weight:700;min-width:24px;text-align:center}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:#0006;display:none;z-index:60;backdrop-filter:blur(4px)}
+.modal.open{display:grid;place-items:center;animation:fadeIn .2s ease-out}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{width:min(900px,96vw);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:24px;animation:slideUp .2s ease-out}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.sheet h2{margin:0 0 16px;font-size:1.4rem}
+.basket{display:grid;gap:12px}
+.row-item{display:grid;grid-template-columns:1fr auto auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #f3f4f6}
+.row-item:last-child{border-bottom:none}
+.item-info{display:flex;flex-direction:column;gap:4px}
+.item-name{font-weight:600}
+.item-price{color:var(--muted);font-size:.9rem}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:32px;height:32px;border-radius:8px;border:1px solid #e5e7eb;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.qty button:hover{background:#f9fafb;border-color:#d1d5db}
+.qty span{min-width:24px;text-align:center;font-weight:600}
+.line{height:1px;background:#e5e7eb;margin:16px 0}
+.totais{display:grid;gap:8px;background:#f9fafb;padding:16px;border-radius:12px}
+.totais div{display:flex;justify-content:space-between;align-items:center}
+.totais .total-row{font-size:1.1rem;padding-top:8px;border-top:1px solid #e5e7eb}
+.form{display:grid;gap:12px;margin-top:20px}
+.form h3{margin:0 0 12px;font-size:1.1rem}
+.twocol{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.form input, .form select, .form textarea{width:100%;border:1px solid #e5e7eb;border-radius:10px;padding:12px;font-size:.9rem;transition:border-color .2s}
+.form input:focus, .form select:focus, .form textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(126,16,16,.1)}
+.pay{display:grid;gap:12px}
+.pay .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.radio{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #e5e7eb;border-radius:12px;cursor:pointer;transition:all .2s}
+.radio:hover{border-color:#d1d5db;background:#f9fafb}
+.radio input{accent-color:var(--brand);margin:0}
+.radio input:checked + span{color:var(--brand);font-weight:600}
+.pix-key{background:#fdf6d9;border:1px dashed #eab308;padding:12px;border-radius:12px;font-weight:600;font-family:monospace}
+.form-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
+.btn-secondary{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 20px;cursor:pointer;transition:all .2s}
+.btn-secondary:hover{background:#f9fafb;border-color:#d1d5db}
+.btn-primary{background:#16a34a;color:#fff;border:none;border-radius:12px;padding:12px 20px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary:hover{background:#15803d}
+
+footer{color:#6b7280;text-align:center;padding:32px 18px;max-width:1200px;margin:0 auto}
+.footer-divider{height:1px;background:#e5e7eb;margin:24px 0}
+
+@media (max-width:768px){
+  .grid{grid-template-columns:1fr}
+  .row-item{grid-template-columns:1fr auto auto auto;gap:8px}
+  .pay .opts{grid-template-columns:repeat(2,1fr)}
+  .twocol{grid-template-columns:1fr}
+  .form-actions{flex-direction:column-reverse}
+  .form-actions button{width:100%}
+  .sheet{padding:20px;margin:10px}
+}
+</style>
+</head>
+<body>
+  <header>
+    <div class="headwrap">
+      <div class="topline">
+        <div class="brand">
+          <div class="logo">🍕</div>
+          <div>
+            <h1>Pizzaria Passira</h1>
+            <div class="taxa">Taxa: <span id="taxaTop">R$ --</span></div>
+          </div>
+        </div>
+        <div class="head-actions">
+          <div class="cartlink" id="openCart" title="Ver carrinho">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.31 9l.95 2h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49-1.74-.99L15.7 9H8.53l-1.1-2.36L5.21 3H2v2h2l3.6 7.59-1.35 2.44C6.08 15.37 6 15.66 6 16c0 1.1.9 2 2 2h12v-2H8.42c-.14 0-.25-.11-.25-.25l.03-.12L9.1 13h7.45c1.52 0 2.88-.86 3.57-2.2l1.92-3.48-1.74-.99L17.7 11H9.53L7.31 9z"/></svg>
+            <span class="count" id="cartCount">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip active" data-cat="todas">Todas</button>
+      <button class="chip" data-cat="pizzas salgadas">Pizzas Salgadas</button>
+      <button class="chip" data-cat="pizzas doces">Pizzas Doces</button>
+      <button class="chip" data-cat="à parmegiana">À parmegiana</button>
+      <button class="chip" data-cat="comida chinesa">Comida Chinesa</button>
+      <button class="chip" data-cat="bebidas">Bebidas</button>
+      <button class="chip" data-cat="petiscos">Petiscos</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <!-- Mussarela -->
+      <div class="card" data-category="pizzas salgadas">
+        <div class="card-header">
+          <h3>Mussarela</h3>
+          <div class="category">Pizzas Salgadas</div>
+        </div>
+        <div class="card-footer">
+          <span class="price">R$ 35,00</span>
+          <button class="btn-add" onclick="addToCart(101, 'Mussarela', 35.00)">Adicionar</button>
+        </div>
+      </div>
+
+      <!-- Calabresa -->
+      <div class="card" data-category="pizzas salgadas">
+        <div class="card-header">
+          <h3>Calabresa</h3>
+          <div class="category">Pizzas Salgadas</div>
+        </div>
+        <div class="card-footer">
+          <span class="price">R$ 36,00</span>
+          <button class="btn-add" onclick="addToCart(102, 'Calabresa', 36.00)">Adicionar</button>
+        </div>
+      </div>
+
+      <!-- Frango c/ Catupiry -->
+      <div class="card" data-category="pizzas salgadas">
+        <div class="card-header">
+          <h3>Frango c/ Catupiry</h3>
+          <div class="category">Pizzas Salgadas</div>
+        </div>
+        <div class="card-footer">
+          <span class="price">R$ 41,00</span>
+          <button class="btn-add" onclick="addToCart(103, 'Frango c/ Catupiry', 41.00)">Adicionar</button>
+        </div>
+      </div>
+
+      <!-- Chocolate -->
+      <div class="card" data-category="pizzas doces">
+        <div class="card-header">
+          <h3>Chocolate</h3>
+          <div class="category">Pizzas Doces</div>
+        </div>
+        <div class="card-footer">
+          <span class="price">R$ 34,00</span>
+          <button class="btn-add" onclick="addToCart(201, 'Chocolate', 34.00)">Adicionar</button>
+        </div>
+      </div>
+
+      <!-- Coca-Cola 2L -->
+      <div class="card" data-category="bebidas">
+        <div class="card-header">
+          <h3>Coca-Cola 2L</h3>
+          <div class="category">Bebidas</div>
+        </div>
+        <div class="card-footer">
+          <span class="price">R$ 15,00</span>
+          <button class="btn-add" onclick="addToCart(301, 'Coca-Cola 2L', 15.00)">Adicionar</button>
+        </div>
+      </div>
+
+      <!-- Frango à Parmegiana -->
+      <div class="card" data-category="à parmegiana">
+        <div class="card-header">
+          <h3>Frango à Parmegiana (1 pessoa)</h3>
+          <div class="category">Parmegiana</div>
+        </div>
+        <div class="card-footer">
+          <span class="price">R$ 20,00</span>
+          <button class="btn-add" onclick="addToCart(401, 'Frango à Parmegiana (1 pessoa)', 20.00)">Adicionar</button>
+        </div>
+      </div>
+
+      <!-- Macarrão Chop Suey -->
+      <div class="card" data-category="comida chinesa">
+        <div class="card-header">
+          <h3>Macarrão Chop Suey (1 pessoa)</h3>
+          <div class="category">Comida Chinesa</div>
+        </div>
+        <div class="card-footer">
+          <span class="price">R$ 25,00</span>
+          <button class="btn-add" onclick="addToCart(501, 'Macarrão Chop Suey (1 pessoa)', 25.00)">Adicionar</button>
+        </div>
+      </div>
+
+      <!-- Batata Frita -->
+      <div class="card" data-category="petiscos">
+        <div class="card-header">
+          <h3>Batata Frita</h3>
+          <div class="category">Petisco</div>
+        </div>
+        <div class="card-footer">
+          <span class="price">R$ 13,00</span>
+          <button class="btn-add" onclick="addToCart(601, 'Batata Frita', 13.00)">Adicionar</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FAB -->
+  <button class="fab" id="fab">
+    <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.31 9l.95 2h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49-1.74-.99L15.7 9H8.53l-1.1-2.36L5.21 3H2v2h2l3.6 7.59-1.35 2.44C6.08 15.37 6 15.66 6 16c0 1.1.9 2 2 2h12v-2H8.42c-.14 0-.25-.11-.25-.25l.03-.12L9.1 13h7.45c1.52 0 2.88-.86 3.57-2.2l1.92-3.48-1.74-.99L17.7 11H9.53L7.31 9z"/></svg>
+    <strong id="fabTotal">R$ 0,00</strong>
+    <span class="count" id="fabCount">0</span>
+  </button>
+
+  <!-- Modal Carrinho/Checkout -->
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <h2>Seu carrinho</h2>
+      <div id="basketEmpty" style="color:#6b7280;display:none;text-align:center;padding:20px">
+        <p>Nenhum item ainda.</p>
+      </div>
+      <div class="basket" id="basket"></div>
+
+      <div class="line"></div>
+      <div class="totais">
+        <div><span>Subtotal</span><strong id="subtotal">R$ 0,00</strong></div>
+        <div><span>Taxa de entrega</span><strong id="taxa">R$ 0,00</strong></div>
+        <div class="total-row"><span>Total</span><strong id="total">R$ 0,00</strong></div>
+      </div>
+
+      <div class="form">
+        <h3>Endereço para entrega</h3>
+        <div class="twocol">
+          <input id="nome" placeholder="Seu nome" required>
+          <input id="whats" placeholder="WhatsApp com DDD (ex.: 81999998888)" required>
+        </div>
+        <div class="twocol">
+          <input id="cep" placeholder="CEP" required>
+          <input id="bairro" placeholder="Bairro" required>
+        </div>
+        <div class="twocol">
+          <input id="rua" placeholder="Rua/Avenida" required>
+          <input id="numero" placeholder="Número" required>
+        </div>
+        <input id="referencia" placeholder="Ponto de referência (opcional)">
+
+        <h3>Pagamento</h3>
+        <div class="pay">
+          <div class="opts">
+            <label class="radio">
+              <input type="radio" name="pg" value="pix" checked>
+              <span>PIX</span>
+            </label>
+            <label class="radio">
+              <input type="radio" name="pg" value="debito">
+              <span>Débito</span>
+            </label>
+            <label class="radio">
+              <input type="radio" name="pg" value="credito">
+              <span>Crédito</span>
+            </label>
+            <label class="radio">
+              <input type="radio" name="pg" value="dinheiro">
+              <span>Dinheiro</span>
+            </label>
+          </div>
+          <div id="pixWrap" class="pix-key" style="display:block">Chave PIX: <span id="pixKey">-</span></div>
+          <div id="trocoWrap" style="display:none" class="twocol">
+            <input id="trocoPara" placeholder="Troco para quanto?" type="number" step="0.01" min="0">
+            <div></div>
+          </div>
+        </div>
+
+        <textarea id="obs" rows="3" placeholder="Observações do pedido (opcional)"></textarea>
+
+        <div class="form-actions">
+          <button id="close" class="btn-secondary">Fechar</button>
+          <button id="confirm" class="btn-primary">Confirmar pedido</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-divider"></div>
+    <p>© 2025 Pizzaria Passira • Tudo posso naquele que me fortalece.</p>
+  </footer>
+
+<script>
+// Estado do carrinho
+let cart = [];
+let taxaEntrega = 0;
+
+// Função para formatar moeda
+function formatMoney(value) {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL'
+  }).format(value);
+}
+
+// Adicionar item ao carrinho
+function addToCart(id, nome, preco) {
+  const existingItem = cart.find(item => item.id === id);
+  if (existingItem) {
+    existingItem.qty++;
+  } else {
+    cart.push({ id, nome, preco, qty: 1 });
+  }
+  updateCartDisplay();
+}
+
+// Decrementar quantidade
+function decreaseQty(id) {
+  const item = cart.find(item => item.id === id);
+  if (item) {
+    item.qty--;
+    if (item.qty <= 0) {
+      cart = cart.filter(item => item.id !== id);
+    }
+  }
+  updateCartDisplay();
+}
+
+// Incrementar quantidade
+function increaseQty(id) {
+  const item = cart.find(item => item.id === id);
+  if (item) {
+    item.qty++;
+  }
+  updateCartDisplay();
+}
+
+// Atualizar display do carrinho
+function updateCartDisplay() {
+  const basketEl = document.getElementById('basket');
+  const basketEmptyEl = document.getElementById('basketEmpty');
+  const subtotalEl = document.getElementById('subtotal');
+  const taxaEl = document.getElementById('taxa');
+  const totalEl = document.getElementById('total');
+  const cartCountEl = document.getElementById('cartCount');
+  const fabCountEl = document.getElementById('fabCount');
+  const fabTotalEl = document.getElementById('fabTotal');
+
+  // Calcular totais
+  const subtotal = cart.reduce((sum, item) => sum + (item.preco * item.qty), 0);
+  const total = subtotal + taxaEntrega;
+  const itemCount = cart.reduce((sum, item) => sum + item.qty, 0);
+
+  // Atualizar contadores
+  cartCountEl.textContent = itemCount;
+  fabCountEl.textContent = itemCount;
+  fabTotalEl.textContent = formatMoney(total);
+
+  // Atualizar totais
+  subtotalEl.textContent = formatMoney(subtotal);
+  taxaEl.textContent = formatMoney(taxaEntrega);
+  totalEl.textContent = formatMoney(total);
+
+  // Mostrar/esconder carrinho vazio
+  if (cart.length === 0) {
+    basketEmptyEl.style.display = 'block';
+    basketEl.innerHTML = '';
+  } else {
+    basketEmptyEl.style.display = 'none';
+    
+    // Renderizar itens do carrinho
+    basketEl.innerHTML = cart.map(item => `
+      <div class="row-item">
+        <div class="item-info">
+          <div class="item-name">${item.nome}</div>
+          <div class="item-price">${formatMoney(item.preco)} cada</div>
+        </div>
+        <div class="qty">
+          <button onclick="decreaseQty(${item.id})">−</button>
+          <span>${item.qty}</span>
+          <button onclick="increaseQty(${item.id})">+</button>
+        </div>
+        <div><strong>${formatMoney(item.preco * item.qty)}</strong></div>
+      </div>
+    `).join('');
+  }
+}
+
+// Filtros de categoria
+function filterCategory(category) {
+  const cards = document.querySelectorAll('.card');
+  const chips = document.querySelectorAll('.chip');
+  
+  // Remover classe active de todos os chips
+  chips.forEach(chip => chip.classList.remove('active'));
+  
+  // Adicionar classe active ao chip clicado
+  document.querySelector(`[data-cat="${category}"]`).classList.add('active');
+  
+  // Mostrar/esconder cards
+  cards.forEach(card => {
+    if (category === 'todas' || card.dataset.category === category) {
+      card.style.display = 'block';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
+
+// Event listeners
+document.addEventListener('DOMContentLoaded', function() {
+  // Chips de filtro
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', function() {
+      filterCategory(this.dataset.cat);
+    });
+  });
+
+  // Botões do carrinho
+  document.getElementById('openCart').addEventListener('click', function() {
+    document.getElementById('modal').classList.add('open');
+  });
+
+  document.getElementById('fab').addEventListener('click', function() {
+    document.getElementById('modal').classList.add('open');
+  });
+
+  document.getElementById('close').addEventListener('click', function() {
+    document.getElementById('modal').classList.remove('open');
+  });
+
+  // Fechar modal clicando fora
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) {
+      this.classList.remove('open');
+    }
+  });
+
+  // Gerenciar opções de pagamento
+  document.querySelectorAll('input[name="pg"]').forEach(input => {
+    input.addEventListener('change', function() {
+      const pixWrap = document.getElementById('pixWrap');
+      const trocoWrap = document.getElementById('trocoWrap');
+      
+      if (this.value === 'pix') {
+        pixWrap.style.display = 'block';
+        trocoWrap.style.display = 'none';
+      } else if (this.value === 'dinheiro') {
+        pixWrap.style.display = 'none';
+        trocoWrap.style.display = 'grid';
+      } else {
+        pixWrap.style.display = 'none';
+        trocoWrap.style.display = 'none';
+      }
+    });
+  });
+
+  // Confirmar pedido
+  document.getElementById('confirm').addEventListener('click', function() {
+    if (cart.length === 0) {
+      alert('Adicione itens ao carrinho.');
+      return;
+    }
+
+    const nome = document.getElementById('nome').value.trim();
+    const whats = document.getElementById('whats').value.trim();
+    const cep = document.getElementById('cep').value.trim();
+    const bairro = document.getElementById('bairro').value.trim();
+    const rua = document.getElementById('rua').value.trim();
+    const numero = document.getElementById('numero').value.trim();
+
+    if (!nome || !whats || !cep || !bairro || !rua || !numero) {
+      alert('Preencha todos os campos obrigatórios.');
+      return;
+    }
+
+    alert('Pedido enviado com sucesso!');
+    cart = [];
+    updateCartDisplay();
+    document.getElementById('modal').classList.remove('open');
+  });
+
+  // Inicializar display
+  updateCartDisplay();
+});
+</script>
+</body>
+</html>

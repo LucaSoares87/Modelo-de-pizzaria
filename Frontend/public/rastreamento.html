@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreamento - Pizzaria Passira</title>
+    
+    <!-- Meta tags para SEO e PWA -->
+    <meta name="description" content="Acompanhe seu pedido da Pizzaria Passira em tempo real">
+    <meta name="theme-color" content="#ff6b35">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    
+    <!-- Icons -->
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    
+    <!-- CSS -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #ff6b35;
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .pedido-info {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .loading::before {
+            content: '🍕';
+            font-size: 3em;
+            display: block;
+            margin-bottom: 20px;
+            animation: spin 2s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .status-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .status-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .status-title {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .status-description {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .eta {
+            background: #ff6b35;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .timeline {
+            margin: 30px 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .timeline-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 40px;
+            width: 2px;
+            height: 30px;
+            background: #e0e0e0;
+        }
+
+        .timeline-item.completed::after {
+            background: #4caf50;
+        }
+
+        .timeline-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 1.2em;
+            flex-shrink: 0;
+        }
+
+        .timeline-item.completed .timeline-icon {
+            background: #4caf50;
+            color: white;
+        }
+
+        .timeline-content h3 {
+            font-size: 1em;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .timeline-content p {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 2px;
+        }
+
+        .timeline-time {
+            font-size: 0.8em;
+            color: #999;
+        }
+
+        .map-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .map-placeholder {
+            background: #e9ecef;
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .entregador-info {
+            background: #e3f2fd;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .entregador-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #2196f3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5em;
+            margin-right: 15px;
+        }
+
+        .entregador-details h4 {
+            color: #1976d2;
+            margin-bottom: 3px;
+        }
+
+        .entregador-details p {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9em;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #ff6b35;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #e55a2b;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+
+        .error-card {
+            background: #fff5f5;
+            border: 2px solid #fed7d7;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .error-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .error-title {
+            color: #c53030;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .error-description {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .update-info {
+            background: #f0f8ff;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 15px 0;
+            text-align: center;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Mobile responsivo */
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 20px 15px;
+            }
+            
+            .content {
+                padding: 20px 15px;
+            }
+            
+            .status-card {
+                padding: 20px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍕 Rastreamento</h1>
+            <div class="pedido-info" id="pedidoInfo">Carregando informações...</div>
+        </div>
+
+        <div class="content">
+            <div id="loadingContainer" class="loading">
+                <div>Buscando informações do seu pedido...</div>
+            </div>
+
+            <div id="contentContainer" style="display: none;">
+                <!-- Status atual -->
+                <div class="status-card" id="statusCard">
+                    <!-- Conteúdo será inserido via JavaScript -->
+                </div>
+
+                <!-- Informações do entregador (apenas se em entrega) -->
+                <div id="entregadorContainer" style="display: none;">
+                    <!-- Conteúdo será inserido via JavaScript -->
+                </div>
+
+                <!-- Mapa (apenas se em entrega) -->
+                <div id="mapContainer" style="display: none;">
+                    <div class="map-container">
+                        <div class="map-placeholder">
+                            📍 Localização em tempo real<br>
+                            <small>Atualizando automaticamente</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline do pedido -->
+                <div class="timeline" id="timeline">
+                    <!-- Conteúdo será inserido via JavaScript -->
+                </div>
+
+                <!-- Ações -->
+                <div class="actions">
+                    <a href="tel:+5581983171714" class="btn btn-secondary">📞 Ligar</a>
+                    <a href="https://wa.me/5581983171714" class="btn btn-primary">💬 WhatsApp</a>
+                </div>
+
+                <div class="update-info">
+                    ⏱️ Atualizações automáticas a cada 30 segundos
+                </div>
+            </div>
+
+            <div id="errorContainer" style="display: none;">
+                <div class="error-card">
+                    <div class="error-icon">❌</div>
+                    <div class="error-title">Pedido não encontrado</div>
+                    <div class="error-description">
+                        Verifique o número do seu pedido ou entre em contato conosco.
+                    </div>
+                    <div class="actions">
+                        <a href="/" class="btn btn-primary">🏠 Página Inicial</a>
+                        <a href="tel:+5581983171714" class="btn btn-secondary">📞 Ligar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Obter ID do pedido da URL
+        const pedidoId = window.location.pathname.split('/').pop();
+        let updateInterval;
+
+        // Elementos do DOM
+        const loadingContainer = document.getElementById('loadingContainer');
+        const contentContainer = document.getElementById('contentContainer');
+        const errorContainer = document.getElementById('errorContainer');
+        const pedidoInfo = document.getElementById('pedidoInfo');
+        const statusCard = document.getElementById('statusCard');
+        const timeline = document.getElementById('timeline');
+        const entregadorContainer = document.getElementById('entregadorContainer');
+        const mapContainer = document.getElementById('mapContainer');
+
+        // Configurações de status
+        const statusConfig = {
+            confirmado: {
+                icon: '✅',
+                title: 'Pedido Confirmado',
+                description: 'Seu pedido foi recebido e está sendo processado',
+                color: '#4caf50'
+            },
+            preparando: {
+                icon: '👨‍🍳',
+                title: 'Preparando',
+                description: 'Nossa equipe está preparando seu pedido com muito carinho',
+                color: '#ff9800'
+            },
+            pronto: {
+                icon: '🍕',
+                title: 'Pronto!',
+                description: 'Seu pedido está pronto e será enviado em breve',
+                color: '#2196f3'
+            },
+            em_entrega: {
+                icon: '🚚',
+                title: 'Saiu para Entrega',
+                description: 'Nosso entregador está a caminho do seu endereço',
+                color: '#ff6b35'
+            },
+            entregue: {
+                icon: '🎉',
+                title: 'Entregue!',
+                description: 'Pedido entregue com sucesso. Obrigado pela preferência!',
+                color: '#4caf50'
+            }
+        };
+
+        // Função principal para buscar dados do rastreamento
+        async function atualizarRastreamento() {
+            try {
+                console.log(`📍 Buscando rastreamento do pedido ${pedidoId}`);
+                
+                const response = await fetch(`/api/rastreamento/${pedidoId}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    atualizarInterface(data);
+                    mostrarConteudo();
+                } else {
+                    console.error('Erro na resposta:', data.error);
+                    mostrarErro(data.message || 'Pedido não encontrado');
+                }
+            } catch (error) {
+                console.error('Erro ao buscar rastreamento:', error);
+                mostrarErro('Erro de conexão. Tente novamente.');
+            }
+        }
+
+        // Atualizar interface com os dados recebidos
+        function atualizarInterface(data) {
+            const { pedido, entregador, estimativa_chegada, timeline: timelineData } = data;
+            const config = statusConfig[pedido.status] || statusConfig.confirmado;
+
+            // Atualizar informações do pedido no header
+            pedidoInfo.innerHTML = `Pedido #${pedido.id} • ${pedido.cliente.nome}`;
+
+            // Atualizar card de status
+            statusCard.innerHTML = `
+                <div class="status-icon">${config.icon}</div>
+                <div class="status-title">${config.title}</div>
+                <div class="status-description">${config.description}</div>
+                ${estimativa_chegada ? `
+                    <div class="eta">
+                        Chega em: ${estimativa_chegada.minutos} minutos (${estimativa_chegada.horario_estimado})
+                    </div>
+                ` : ''}
+            `;
+
+            // Mostrar informações do entregador se em entrega
+            if (entregador && pedido.status === 'em_entrega') {
+                entregadorContainer.style.display = 'block';
+                entregadorContainer.innerHTML = `
+                    <div class="entregador-info">
+                        <div class="entregador-avatar">🏍️</div>
+                        <div class="entregador-details">
+                            <h4>${entregador.nome}</h4>
+                            <p>Última atualização: ${new Date(entregador.updated_at).toLocaleTimeString('pt-BR')}</p>
+                        </div>
+                    </div>
+                `;
+
+                mapContainer.style.display = 'block';
+            } else {
+                entregadorContainer.style.display = 'none';
+                mapContainer.style.display = 'none';
+            }
+
+            // Atualizar timeline
+            atualizarTimeline(timelineData);
+        }
+
+        // Atualizar timeline do pedido
+        function atualizarTimeline(timelineData) {
+            timeline.innerHTML = timelineData.map(item => `
+                <div class="timeline-item ${item.concluido ? 'completed' : ''}">
+                    <div class="timeline-icon">
+                        ${item.concluido ? '✅' : '⏳'}
+                    </div>
+                    <div class="timeline-content">
+                        <h3>${item.titulo}</h3>
+                        <p>${item.descricao}</p>
+                        ${item.timestamp ? `
+                            <div class="timeline-time">
+                                ${new Date(item.timestamp).toLocaleString('pt-BR')}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Mostrar conteúdo principal
+        function mostrarConteudo() {
+            loadingContainer.style.display = 'none';
+            errorContainer.style.display = 'none';
+            contentContainer.style.display = 'block';
+        }
+
+        // Mostrar erro
+        function mostrarErro(message) {
+            loadingContainer.style.display = 'none';
+            contentContainer.style.display = 'none';
+            errorContainer.style.display = 'block';
+            
+            const errorDescription = errorContainer.querySelector('.error-description');
+            if (errorDescription) {
+                errorDescription.textContent = message;
+            }
+        }
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log(`🍕 Página de rastreamento carregada para pedido ${pedidoId}`);
+            
+            // Primeira busca
+            atualizarRastreamento();
+            
+            // Atualização automática a cada 30 segundos
+            updateInterval = setInterval(atualizarRastreamento, 30000);
+        });
+
+        // Limpar interval quando sair da página
+        window.addEventListener('beforeunload', () => {
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+        });
+
+        // Atualizar quando a página ficar visível novamente
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                console.log('🔄 Página visível - atualizando rastreamento');
+                atualizarRastreamento();
+            }
+        });
+
+        // Service Worker para notificações (opcional)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js')
+                .then(registration => console.log('SW registrado'))
+                .catch(error => console.log('Erro SW:', error));
+        }
+    </script>
+</body>
+</html>

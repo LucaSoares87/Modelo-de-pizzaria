@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entregador - Pizzaria Passira</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <meta name="theme-color" content="#8B4513">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Entregador Passira">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #8B4513 0%, #A0522D 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: white;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(45deg, #8B4513, #A0522D);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header .subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        /* Status Card */
+        .status-card {
+            margin: 20px;
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139,69,19,0.05) 0%, transparent 70%);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: blink 2s infinite;
+        }
+
+        .status-indicator.online {
+            background: #4CAF50;
+        }
+
+        .status-indicator.busy {
+            background: #FF9800;
+        }
+
+        .status-indicator.offline {
+            background: #9E9E9E;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            transition: transform 0.3s;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+            background: #eeeeee;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* Delivery List */
+        .delivery-list {
+            padding: 20px;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .delivery-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .delivery-card::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            background: #8B4513;
+            transform: scaleY(0);
+            transition: transform 0.3s;
+        }
+
+        .delivery-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+        }
+
+        .delivery-card:hover::after {
+            transform: scaleY(1);
+        }
+
+        .delivery-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .order-number {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        .order-time {
+            font-size: 0.9rem;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .customer-info {
+            margin-bottom: 15px;
+        }
+
+        .customer-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 1rem;
+        }
+
+        .customer-address {
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .order-items {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .item-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .item-name {
+            flex: 1;
+            color: #333;
+        }
+
+        .item-qty {
+            color: #8B4513;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .order-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 2px solid #e0e0e0;
+            font-weight: bold;
+        }
+
+        .total-label {
+            color: #666;
+        }
+
+        .total-value {
+            font-size: 1.2rem;
+            color: #8B4513;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+            color: white;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #8B4513, #A0522D);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(139,69,19,0.3);
+        }
+
+        .btn-secondary {
+            background: #4CAF50;
+        }
+
+        .btn-secondary:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #f44336;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+            transform: translateY(-2px);
+        }
+
+        .btn-full {
+            grid-column: span 2;
+        }
+
+        /* GPS Navigation */
+        .gps-button {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 15px rgba(76,175,80,0.3);
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 99;
+        }
+
+        .gps-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(76,175,80,0.4);
+        }
+
+        .gps-button.active {
+            animation: pulse-gps 2s infinite;
+        }
+
+        @keyframes pulse-gps {
+            0% { box-shadow: 0 0 0 0 rgba(76,175,80,0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(76,175,80,0); }
+            100% { box-shadow: 0 0 0 0 rgba(76,175,80,0); }
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #666;
+            text-decoration: none;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: #8B4513;
+        }
+
+        .nav-item i {
+            font-size: 1.2rem;
+        }
+
+        .nav-item span {
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #666;
+        }
+
+        .empty-state p {
+            font-size: 0.9rem;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #8B4513;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .modal-body {
+            margin-bottom: 25px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: none;
+            align-items: center;
+            gap: 10px;
+            z-index: 2000;
+            animation: slideInRight 0.3s ease;
+        }
+
+        .notification.show {
+            display: flex;
+        }
+
+        .notification.success {
+            border-left: 4px solid #4CAF50;
+        }
+
+        .notification.error {
+            border-left: 4px solid #f44336;
+        }
+
+        .notification.info {
+            border-left: 4px solid #2196F3;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 420px) {
+            .container {
+                max-width: 100%;
+                border-radius: 0;
+            }
+        }
+
+        /* Install PWA Button */
+        .install-btn {
+            display: none;
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: linear-gradient(45deg, #8B4513, #A0522D);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            box-shadow: 0 4px 15px rgba(139,69,19,0.3);
+            cursor: pointer;
+            z-index: 99;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .install-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139,69,19,0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <i class="fas fa-motorcycle"></i>
+                Entregador Passira
+            </h1>
+            <div class="subtitle">Sistema de Entregas</div>
+        </div>
+
+        <!-- Status Card -->
+        <div class="status-card">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px;">
+                <span class="status-indicator online"></span>
+                <span style="font-weight: 600; color: #333;">Online e Disponível</span>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value">5</div>
+                    <div class="stat-label">Entregas Hoje</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">2</div>
+                    <div class="stat-label">Pendentes</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">4.8</div>
+                    <div class="stat-label">Avaliação</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delivery List -->
+        <div class="delivery-list">
+            <h2 class="section-title">
+                <i class="fas fa-box"></i>
+                Entregas Pendentes
+            </h2>
+
+            <!-- Delivery Card 1 -->
+            <div class="delivery-card" onclick="showDeliveryDetails(1)">
+                <div class="delivery-header">
+                    <span class="order-number">#0001</span>
+                    <span class="order-time">
+                        <i class="fas fa-map-marker-alt" style="color: #8B4513; margin-right: 5px;"></i>
+                        Av. Pajuçara, 456 - Pajuçara - Maceió
+                    </div>
+                </div>
+
+                <div class="order-items">
+                    <div class="item-row">
+                        <span class="item-name">Pizza Frango c/ Catupiry G</span>
+                        <span class="item-qty">1x</span>
+                    </div>
+                    <div class="item-row">
+                        <span class="item-name">Pizza Chocolate M</span>
+                        <span class="item-qty">1x</span>
+                    </div>
+                    <div class="item-row">
+                        <span class="item-name">Guaraná Antarctica 2L</span>
+                        <span class="item-qty">2x</span>
+                    </div>
+                </div>
+
+                <div class="order-total">
+                    <span class="total-label">Total:</span>
+                    <span class="total-value">R$ 78,00</span>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="acceptDelivery(2); event.stopPropagation();">
+                        <i class="fas fa-check"></i>
+                        Aceitar
+                    </button>
+                    <a href="https://maps.google.com/?q=Av+Pajucara+456+Maceio" 
+                       target="_blank" 
+                       class="btn btn-secondary"
+                       onclick="event.stopPropagation();">
+                        <i class="fas fa-map"></i>
+                        Navegar
+                    </a>
+                </div>
+            </div>
+
+            <!-- Empty State (hidden by default) -->
+            <div class="empty-state" style="display: none;">
+                <i class="fas fa-box-open"></i>
+                <h3>Nenhuma entrega pendente</h3>
+                <p>Você está em dia com todas as entregas!</p>
+            </div>
+        </div>
+
+        <!-- GPS Navigation Button -->
+        <div class="gps-button" onclick="toggleGPS()">
+            <i class="fas fa-location-arrow"></i>
+        </div>
+
+        <!-- Install PWA Button -->
+        <button class="install-btn" id="installBtn">
+            <i class="fas fa-download"></i> Instalar App
+        </button>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <a href="#" class="nav-item active">
+                <i class="fas fa-home"></i>
+                <span>Início</span>
+            </a>
+            <a href="#historico" class="nav-item">
+                <i class="fas fa-history"></i>
+                <span>Histórico</span>
+            </a>
+            <a href="#perfil" class="nav-item">
+                <i class="fas fa-user"></i>
+                <span>Perfil</span>
+            </a>
+            <a href="#ajuda" class="nav-item">
+                <i class="fas fa-question-circle"></i>
+                <span>Ajuda</span>
+            </a>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Carregando...</p>
+        </div>
+
+        <!-- Modal -->
+        <div class="modal" id="deliveryModal">
+            <div class="modal-content">
+                <div class="modal-header">Detalhes da Entrega</div>
+                <div class="modal-body" id="modalBody">
+                    <!-- Conteúdo dinâmico -->
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary btn-full" onclick="closeModal()">
+                        <i class="fas fa-times"></i> Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification -->
+        <div class="notification" id="notification">
+            <i class="fas fa-check-circle"></i>
+            <span id="notificationText">Notificação</span>
+        </div>
+    </div>
+
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js')
+                .then(registration => console.log('ServiceWorker registrado:', registration))
+                .catch(error => console.log('ServiceWorker falhou:', error));
+        }
+
+        // PWA Install
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.style.display = 'block';
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`User response: ${outcome}`);
+                deferredPrompt = null;
+                installBtn.style.display = 'none';
+            }
+        });
+
+        // GPS Tracking
+        let gpsActive = false;
+        let watchId = null;
+
+        function toggleGPS() {
+            const gpsButton = document.querySelector('.gps-button');
+            
+            if (!gpsActive) {
+                startGPSTracking();
+                gpsButton.classList.add('active');
+                showNotification('GPS ativado - Localização sendo compartilhada', 'success');
+            } else {
+                stopGPSTracking();
+                gpsButton.classList.remove('active');
+                showNotification('GPS desativado', 'info');
+            }
+        }
+
+        function startGPSTracking() {
+            if ("geolocation" in navigator) {
+                watchId = navigator.geolocation.watchPosition(
+                    (position) => {
+                        const { latitude, longitude } = position.coords;
+                        console.log(`Posição: ${latitude}, ${longitude}`);
+                        
+                        // Enviar localização para o servidor
+                        sendLocationToServer(latitude, longitude);
+                        
+                        gpsActive = true;
+                    },
+                    (error) => {
+                        console.error("Erro ao obter localização:", error);
+                        showNotification('Erro ao acessar GPS', 'error');
+                        gpsActive = false;
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 5000,
+                        maximumAge: 0
+                    }
+                );
+            } else {
+                showNotification('GPS não disponível neste dispositivo', 'error');
+            }
+        }
+
+        function stopGPSTracking() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+                gpsActive = false;
+            }
+        }
+
+        function sendLocationToServer(lat, lng) {
+            // Simular envio para servidor
+            console.log('Enviando localização para servidor:', { lat, lng });
+            
+            // Em produção, fazer requisição real:
+            /*
+            fetch('/api/entregador/location', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                },
+                body: JSON.stringify({ latitude: lat, longitude: lng })
+            });
+            */
+        }
+
+        // Delivery Functions
+        function acceptDelivery(orderId) {
+            showLoading();
+            
+            // Simular aceitação
+            setTimeout(() => {
+                hideLoading();
+                showNotification(`Entrega #000${orderId} aceita com sucesso!`, 'success');
+                
+                // Remover card após aceitar
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
+            }, 1500);
+        }
+
+        function showDeliveryDetails(orderId) {
+            const modal = document.getElementById('deliveryModal');
+            const modalBody = document.getElementById('modalBody');
+            
+            // Conteúdo de exemplo
+            modalBody.innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <strong>Pedido #000${orderId}</strong>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <i class="fas fa-user"></i> Cliente: ${orderId === 1 ? 'João Silva' : 'Maria Oliveira'}
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <i class="fas fa-phone"></i> Telefone: (82) 9${Math.floor(Math.random() * 9000 + 1000)}-${Math.floor(Math.random() * 9000 + 1000)}
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <i class="fas fa-credit-card"></i> Pagamento: ${orderId === 1 ? 'Dinheiro (Troco para R$ 50)' : 'Cartão na entrega'}
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <i class="fas fa-comment"></i> Obs: ${orderId === 1 ? 'Apartamento 302' : 'Casa de portão azul'}
+                </div>
+            `;
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('deliveryModal').classList.remove('active');
+        }
+
+        // Notifications
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notification.className = `notification ${type} show`;
+            notificationText.textContent = message;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Loading
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+        }
+
+        // Bottom Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                document.querySelectorAll('.nav-item').forEach(nav => {
+                    nav.classList.remove('active');
+                });
+                
+                this.classList.add('active');
+                
+                const href = this.getAttribute('href');
+                if (href === '#historico') {
+                    showNotification('Carregando histórico...', 'info');
+                } else if (href === '#perfil') {
+                    showNotification('Carregando perfil...', 'info');
+                } else if (href === '#ajuda') {
+                    showNotification('Abrindo central de ajuda...', 'info');
+                }
+            });
+        });
+
+        // Simulate new delivery notification
+        setTimeout(() => {
+            if (Notification.permission === "granted") {
+                new Notification("Nova entrega disponível!", {
+                    body: "Pizza Calabresa - Centro",
+                    icon: "/icon-192.png",
+                    badge: "/icon-192.png"
+                });
+            } else if (Notification.permission !== "denied") {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        new Notification("Nova entrega disponível!");
+                    }
+                });
+            }
+        }, 10000);
+
+        // Auto refresh for new deliveries
+        setInterval(() => {
+            console.log('Verificando novas entregas...');
+            // Em produção, fazer polling para o servidor
+        }, 30000); // A cada 30 segundos
+
+        // Page Visibility API - pausar tracking quando app está em background
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && gpsActive) {
+                console.log('App em background - pausando GPS');
+                stopGPSTracking();
+            } else if (!document.hidden && gpsActive) {
+                console.log('App em foreground - retomando GPS');
+                startGPSTracking();
+            }
+        });
+
+        // Detectar modo offline/online
+        window.addEventListener('online', () => {
+            showNotification('Conexão restaurada', 'success');
+        });
+
+        window.addEventListener('offline', () => {
+            showNotification('Sem conexão - Modo offline', 'error');
+        });
+
+        // Vibração ao receber nova entrega
+        function vibrateDevice() {
+            if ("vibrate" in navigator) {
+                navigator.vibrate([200, 100, 200]);
+            }
+        }
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('App Entregador Passira carregado!');
+            
+            // Verificar se está instalado como PWA
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                console.log('Rodando como PWA instalado');
+                document.body.classList.add('pwa-mode');
+            }
+            
+            // Request notification permission
+            if ("Notification" in window && Notification.permission === "default") {
+                Notification.requestPermission();
+            }
+        });
+    </script>
+
+    <!-- Service Worker -->
+    <script>
+        // Criar arquivo sw.js inline para o service worker
+        const swContent = `
+const CACHE_NAME = 'entregador-passira-v1';
+const urlsToCache = [
+    '/',
+    '/entregador.html',
+    '/manifest.json',
+    '/icon-192.png',
+    '/icon-512.png',
+    'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
+];
+
+self.addEventListener('install', event => {
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then(cache => cache.addAll(urlsToCache))
+    );
+});
+
+self.addEventListener('fetch', event => {
+    event.respondWith(
+        caches.match(event.request)
+            .then(response => response || fetch(event.request))
+    );
+});
+
+self.addEventListener('activate', event => {
+    event.waitUntil(
+        caches.keys().then(cacheNames => {
+            return Promise.all(
+                cacheNames.filter(cacheName => {
+                    return cacheName !== CACHE_NAME;
+                }).map(cacheName => {
+                    return caches.delete(cacheName);
+                })
+            );
+        })
+    );
+});`;
+    </script>
+</body>
+</html>far fa-clock"></i>
+                        Há 5 min
+                    </span>
+                </div>
+
+                <div class="customer-info">
+                    <div class="customer-name">João Silva</div>
+                    <div class="customer-address">
+                        <i class="fas fa-map-marker-alt" style="color: #8B4513; margin-right: 5px;"></i>
+                        Rua das Flores, 123 - Centro - Maceió
+                    </div>
+                </div>
+
+                <div class="order-items">
+                    <div class="item-row">
+                        <span class="item-name">Pizza Calabresa Grande</span>
+                        <span class="item-qty">1x</span>
+                    </div>
+                    <div class="item-row">
+                        <span class="item-name">Coca-Cola 2L</span>
+                        <span class="item-qty">1x</span>
+                    </div>
+                </div>
+
+                <div class="order-total">
+                    <span class="total-label">Total:</span>
+                    <span class="total-value">R$ 45,00</span>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="acceptDelivery(1); event.stopPropagation();">
+                        <i class="fas fa-check"></i>
+                        Aceitar
+                    </button>
+                    <a href="https://maps.google.com/?q=Rua+das+Flores+123+Maceio" 
+                       target="_blank" 
+                       class="btn btn-secondary"
+                       onclick="event.stopPropagation();">
+                        <i class="fas fa-map"></i>
+                        Navegar
+                    </a>
+                </div>
+            </div>
+
+            <!-- Delivery Card 2 -->
+            <div class="delivery-card" onclick="showDeliveryDetails(2)">
+                <div class="delivery-header">
+                    <span class="order-number">#0002</span>
+                    <span class="order-time">
+                        <i class="far fa-clock"></i>
+                        Há 12 min
+                    </span>
+                </div>
+
+                <div class="customer-info">
+                    <div class="customer-name">Maria Oliveira</div>
+                    <div class="customer-address">
+                        <i class="

@@ -1,0 +1,312 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Pizzaria Passira - ECS Fargate com ALB para api/webapp/entregador'
+
+Parameters:
+  AppName:
+    Type: String
+    Default: pizzaria-passira
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC onde os serviços serão criados
+    Default: vpc-xxxxxxxx
+  PublicSubnets:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Subnets públicas para ALB/ECS
+    Default: subnet-aaaaaaa,subnet-bbbbbbb
+  ContainerCpu:
+    Type: Number
+    Default: 256
+  ContainerMem:
+    Type: Number
+    Default: 512
+  DesiredCount:
+    Type: Number
+    Default: 1
+  ApiImage:
+    Type: String
+    Description: URI da imagem da API no ECR (ex: 123456789012.dkr.ecr.us-east-1.amazonaws.com/pizzaria-passira-api:latest)
+  WebImage:
+    Type: String
+    Description: URI da imagem do webapp no ECR
+  EntregadorImage:
+    Type: String
+    Description: URI da imagem do app entregador no ECR
+
+Resources:
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/ecs/${AppName}'
+      RetentionInDays: 14
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub '${AppName}-cluster'
+
+  AlbSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: SG do ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
+  ServiceSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: SG dos serviços ECS
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 3000
+          ToPort: 3000
+          SourceSecurityGroupId: !Ref AlbSG
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourceSecurityGroupId: !Ref AlbSG
+
+  ALB:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: !Sub '${AppName}-alb'
+      Scheme: internet-facing
+      SecurityGroups: [!Ref AlbSG]
+      Subnets: !Ref PublicSubnets
+      Type: application
+
+  Listener80:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      DefaultActions:
+        - Type: fixed-response
+          FixedResponseConfig:
+            StatusCode: '404'
+            MessageBody: 'Pizzaria Passira — rota inexistente'
+            ContentType: text/plain
+      LoadBalancerArn: !Ref ALB
+      Port: 80
+      Protocol: HTTP
+
+  # Target groups
+  TGAapi:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub '${AppName}-api-tg'
+      Port: 3000
+      Protocol: HTTP
+      TargetType: ip
+      VpcId: !Ref VpcId
+      HealthCheckPath: /api/health
+      Matcher: { HttpCode: '200' }
+
+  TGWeb:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub '${AppName}-web-tg'
+      Port: 80
+      Protocol: HTTP
+      TargetType: ip
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+      Matcher: { HttpCode: '200-399' }
+
+  TGEntregador:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub '${AppName}-entregador-tg'
+      Port: 80
+      Protocol: HTTP
+      TargetType: ip
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+      Matcher: { HttpCode: '200-399' }
+
+  RuleApi:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref TGAapi
+      Conditions:
+        - Field: path-pattern
+          Values: ['/api/*','/webhook/*']
+      ListenerArn: !Ref Listener80
+      Priority: 10
+
+  RuleEntregador:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref TGEntregador
+      Conditions:
+        - Field: path-pattern
+          Values: ['/entregador*','/manifest.json','/sw.js']
+      ListenerArn: !Ref Listener80
+      Priority: 20
+
+  RuleWeb:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref TGWeb
+      Conditions:
+        - Field: path-pattern
+          Values: ['/*']
+      ListenerArn: !Ref Listener80
+      Priority: 90
+
+  TaskExecRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${AppName}-ecsTaskExecutionRole'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+        - arn:aws:iam::aws:policy/CloudWatchLogsFullAccess
+        - arn:aws:iam::aws:policy/AmazonSSMReadOnlyAccess
+
+  # Task Definitions
+  ApiTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub '${AppName}-api'
+      RequiresCompatibilities: [FARGATE]
+      Cpu: !Ref ContainerCpu
+      Memory: !Ref ContainerMem
+      NetworkMode: awsvpc
+      ExecutionRoleArn: !Ref TaskExecRole
+      ContainerDefinitions:
+        - Name: api
+          Image: !Ref ApiImage
+          PortMappings: [{ ContainerPort: 3000 }]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-region: !Ref AWS::Region
+              awslogs-group: !Ref LogGroup
+              awslogs-stream-prefix: api
+          Environment:
+            - Name: PORT
+              Value: '3000'
+          Essential: true
+
+  WebTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub '${AppName}-webapp'
+      RequiresCompatibilities: [FARGATE]
+      Cpu: !Ref ContainerCpu
+      Memory: !Ref ContainerMem
+      NetworkMode: awsvpc
+      ExecutionRoleArn: !Ref TaskExecRole
+      ContainerDefinitions:
+        - Name: webapp
+          Image: !Ref WebImage
+          PortMappings: [{ ContainerPort: 80 }]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-region: !Ref AWS::Region
+              awslogs-group: !Ref LogGroup
+              awslogs-stream-prefix: web
+
+  EntregadorTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub '${AppName}-entregador'
+      RequiresCompatibilities: [FARGATE]
+      Cpu: !Ref ContainerCpu
+      Memory: !Ref ContainerMem
+      NetworkMode: awsvpc
+      ExecutionRoleArn: !Ref TaskExecRole
+      ContainerDefinitions:
+        - Name: entregador
+          Image: !Ref EntregadorImage
+          PortMappings: [{ ContainerPort: 80 }]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-region: !Ref AWS::Region
+              awslogs-group: !Ref LogGroup
+              awslogs-stream-prefix: entregador
+
+  # Services
+  ApiService:
+    Type: AWS::ECS::Service
+    DependsOn: ALB
+    Properties:
+      Cluster: !Ref Cluster
+      DesiredCount: !Ref DesiredCount
+      LaunchType: FARGATE
+      TaskDefinition: !Ref ApiTask
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref PublicSubnets
+          SecurityGroups: [!Ref ServiceSG]
+      LoadBalancers:
+        - ContainerName: api
+          ContainerPort: 3000
+          TargetGroupArn: !Ref TGAapi
+
+  WebService:
+    Type: AWS::ECS::Service
+    DependsOn: ALB
+    Properties:
+      Cluster: !Ref Cluster
+      DesiredCount: !Ref DesiredCount
+      LaunchType: FARGATE
+      TaskDefinition: !Ref WebTask
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref PublicSubnets
+          SecurityGroups: [!Ref ServiceSG]
+      LoadBalancers:
+        - ContainerName: webapp
+          ContainerPort: 80
+          TargetGroupArn: !Ref TGWeb
+
+  EntregadorService:
+    Type: AWS::ECS::Service
+    DependsOn: ALB
+    Properties:
+      Cluster: !Ref Cluster
+      DesiredCount: !Ref DesiredCount
+      LaunchType: FARGATE
+      TaskDefinition: !Ref EntregadorTask
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref PublicSubnets
+          SecurityGroups: [!Ref ServiceSG]
+      LoadBalancers:
+        - ContainerName: entregador
+          ContainerPort: 80
+          TargetGroupArn: !Ref TGEntregador
+
+Outputs:
+  AlbDNS:
+    Description: DNS público do ALB
+    Value: !GetAtt ALB.DNSName
+  ApiURL:
+    Description: Base URL da API
+    Value: !Sub 'http://${ALB.DNSName}/api'
+  WebURL:
+    Description: URL do WebApp
+    Value: !Sub 'http://${ALB.DNSName}/'
+  EntregadorURL:
+    Description: URL do App Entregador
+    Value: !Sub 'http://${ALB.DNSName}/entregador'
